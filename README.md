@@ -1,96 +1,96 @@
-# EdgePush
+# EdgePush 汉化版
 
-A small Windows utility that adds resistance and visual effects when your mouse crosses between displays on the **same computer**.
+一个小巧的 Windows 工具：当鼠标在**同一台电脑**的多台显示器之间移动时，在共享边界处加入“阻力”和视觉特效。
 
-**[Download the latest Windows release](https://github.com/Fatihx64/EdgePush/releases/latest)** · [Türkçe](#türkçe) · [MIT license](LICENSE)
+**[下载最新 Windows 版本](https://github.com/dexzhou/EdgePush/releases/latest)** · [English](#english) · [MIT 许可证](LICENSE)
 
-![Edge effect examples](source/assets/readme/effects.png)
+> 本项目 Fork 自 [Fatihx64/EdgePush](https://github.com/Fatihx64/EdgePush) v1.0.1，在原版基础上增加了简体中文界面并设为默认语言，功能逻辑与上游保持一致。
 
-## Get started
+![边界特效示例](source/assets/readme/effects.png)
 
-1. Download and extract `EdgePush-Windows-x64.zip` from Releases into a writable folder.
-2. Run `EdgePush.exe`. It starts in the system tray.
-3. Double-click its tray icon to open Settings.
-4. Push the mouse against a shared display edge. Pressure builds until the configured resistance is overcome.
+## 快速上手
 
-Hold **Ctrl** to bypass resistance when that option is enabled. Closing Settings with **×** hides the window to the tray. Use **Exit** in the tray menu to stop EdgePush.
+1. 从 Releases 下载 `EdgePush-Windows-x64.zip`，解压到一个可写入的文件夹。
+2. 运行 `EdgePush.exe`，程序会启动并停留在系统托盘。
+3. 双击托盘图标打开设置界面。
+4. 把鼠标顶向两块显示器的共享边界，压力会不断累积，超过设定的阻力后即可穿越。
 
-Requirements: Windows 10/11 x64 and .NET Framework 4.8. No Python, browser engine, network connection or administrator account is required for normal use. The executable is unsigned; Windows may show a reputation warning.
+勾选相应选项后，按住 **Ctrl** 可临时绕过阻力。点击设置窗口的 **×** 会隐藏到托盘；要彻底退出请使用托盘菜单中的 **退出**。
 
-## Settings
+运行要求：Windows 10/11 x64 + .NET Framework 4.8。日常使用不需要 Python、浏览器内核、网络连接或管理员权限。程序未做数字签名，Windows 可能提示“未知发布者”。
 
-![English settings](source/assets/readme/settings-en.png)
+## 设置说明
 
-| Setting | What it changes |
+![中文设置界面](source/assets/readme/settings-zh.png)
+
+| 设置项 | 作用 |
 | --- | --- |
-| Resistance | Accumulated mouse travel needed to cross, 40–2400 px |
-| Pressure hold | Pause before accumulated pressure starts to decay, 80–1200 ms |
-| Brightness | Overlay opacity, 15–100% |
-| Line width | Effect stroke width, 1–10 px |
-| Arrival duration | Breakthrough animation duration, 150–1200 ms |
-| Frame rate | 15, 30, 60 or 120 FPS target |
-| Full display edge | Draw the whole edge of the source display, rather than a short local effect |
-| Start with Windows | Register this executable for sign-in startup for the current Windows user |
+| 启用边界阻力 | 总开关，关闭后鼠标可自由穿越显示器边界 |
+| 视觉效果 | 穿越边界时显示的特效样式；选择“关闭”则只保留阻力 |
+| 颜色 | 特效主色，仅对支持自定义配色的特效生效 |
+| 覆盖整条屏幕边缘 | 绘制源显示器的整条边缘，而不是光标附近的局部特效 |
+| 阻力 | 穿越边界需要累积的鼠标位移，40–2400 px |
+| 蓄力保持 | 停止推动后压力开始衰减前的等待时间，80–1200 ms |
+| 亮度 | 特效叠层的不透明度，15–100% |
+| 线条宽度 | 特效描边宽度，1–10 px |
+| 突破动画时长 | 穿越成功后的动画时长，150–1200 ms |
+| 帧率 | 15 / 30 / 60 / 120 FPS 目标值 |
+| Ctrl 键免阻 | 按住 Ctrl 时不施加阻力 |
+| 音效 | 穿越成功时播放 `click.wav` |
+| 开机自启 | 为当前 Windows 用户注册登录启动项 |
 
-All five numeric settings support **both dragging a slider and typing a number**. They stay synchronized. Changes apply immediately; nearby disk writes are combined. English is the initial language; Turkish can be selected and is remembered. Color selection is disabled for effects with a fixed palette and enabled again for effects that support it.
+五个数值项**既支持拖动滑块，也支持直接输入数字**，两者实时同步。所有改动立即生效，连续的磁盘写入会自动合并。语言可选简体中文、English、Türkçe，选择结果会被记住。
 
-Effects: Portal, Wave, Crystal, Line, Electric, Sparks, Aurora, Rainbow membrane, Gradient glow and Spark burst. Choose Off to keep resistance without visual effects. Rainbow membrane bends toward the cursor and opens during breakthrough; it has no extra arrival outline.
+特效包括：传送门、波浪、水晶、线条、电流、火花、极光、彩虹膜、渐变辉光、火花迸发。彩虹膜会朝光标方向弯曲，并在突破时张开，且不会在目标屏幕上多画一圈轮廓。
 
-The tray menu also pauses resistance and refreshes display geometry. Refresh displays after changing monitor arrangement. Vertically stacked displays and negative desktop coordinates are supported. The actual transfer area is the shared boundary; the full-edge visual can extend beyond that overlap. Diagonal transitions at the ends of a shared edge are checked against both neighboring monitors.
+托盘菜单还提供“暂停阻力”和“刷新显示器”。改变显示器摆放后请执行一次刷新。支持上下堆叠的显示器和负坐标的桌面布局；真正的穿越区域仅限共享边界，而“整条边缘”的视觉效果可以超出该重叠范围。共享边缘端部的斜向移动会同时校验两块相邻显示器。
 
-## Startup, files and removal
+## 启动、文件与卸载
 
-`settings.json` is saved beside the executable. Keep the folder writable. The optional `click.wav` plays on breakthrough. Disable Sound to mute it.
+`settings.json` 保存在 exe 同级目录，请确保该目录可写。可选的 `click.wav` 为穿越音效，取消勾选“音效”即可静音。
 
-Start with Windows is opt-in. Enabling it writes only the `EdgePush` value under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`; disabling removes this application's matching value. It points to the current executable location. If you move the folder, turn the option off before moving and on again afterward. If Windows policy blocks the change, the application reports the failure. Startup registration does not request elevation.
+“开机自启”默认关闭。开启后只会在 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 下写入 `EdgePush` 一项；关闭时仅删除本程序的同名项。该项指向当前 exe 路径，如果移动了文件夹，请先关闭再重新开启。若被 Windows 策略拦截，程序会提示失败。自启动注册不会请求管理员权限。
 
-To remove EdgePush: disable Start with Windows, choose Exit in the tray menu, then delete its folder. Closing Settings alone does not stop it.
+卸载方式：关闭“开机自启”→ 托盘菜单选择“退出”→ 删除程序文件夹。仅关闭设置窗口不会结束进程。
 
-## Performance and limits
+## 性能与限制
 
-Effects use a narrow transparent GDI+ overlay. The animation clock is stopped while idle. Modern Windows uses a high-resolution waitable timer, with a regular waitable-timer fallback. FPS is a target, not a guarantee: rendering cost, scheduling and monitor refresh rate limit the visible result.
+特效使用一个窄幅的透明 GDI+ 叠层窗口，空闲时会停止动画计时器。新版 Windows 使用高精度可等待计时器，旧版自动回退到普通计时器。帧率只是目标值，实际表现受渲染开销、系统调度和显示器刷新率限制。
 
-This is a local multi-monitor utility, not a network KVM. Secure desktops/UAC, elevated applications, exclusive fullscreen games, sleep/resume and every mixed-DPI layout have not been exhaustively verified. Absolute or injected pointer events are passed through; those input methods can bypass resistance. No telemetry or background network service is included.
+本工具是本地多显示器辅助工具，不是网络 KVM。安全桌面/UAC 界面、以管理员身份运行的程序、独占全屏游戏、睡眠唤醒以及各种混合 DPI 布局尚未做穷尽验证。绝对定位或注入式的鼠标事件会被直接放行，因此可以绕过阻力。程序不包含任何遥测或后台网络服务。
 
-See [validation details](source/docs/VALIDATION.md) for the tested scenarios and their limits. [High-resolution waitable timers](https://learn.microsoft.com/en-us/windows/win32/api/synchapi/nf-synchapi-createwaitabletimerexw) require Windows 10 version 1803 or later; older versions use the fallback.
+已验证场景与限制见 [验证说明](source/docs/VALIDATION.md)。[高精度可等待计时器](https://learn.microsoft.com/en-us/windows/win32/api/synchapi/nf-synchapi-createwaitabletimerexw)需要 Windows 10 1803 及以上，更早的系统使用回退方案。
 
-## Folder layout
+## 目录结构
 
-Everyday files are kept at the top level: `EdgePush.exe`, `click.wav`, `settings.json`, README and license. Development code, assets, scripts and validation are under `source/`. Build output stays in ignored `source/dist/`.
+日常文件放在顶层：`EdgePush.exe`、`click.wav`、`settings.json`、README 和许可证。开发代码、素材、脚本与验证文档放在 `source/` 下，编译产物位于被忽略的 `source/dist/`。
 
-## Build and test
+## 编译与测试
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File source/build.ps1
 powershell -ExecutionPolicy Bypass -File source/test.ps1
 ```
 
-The build uses the C# compiler included with .NET Framework. No package restore or network access is needed. Output is `source/dist/EdgePush.exe`; the build also copies the transition sound there. Run the built executable with `--settings` to open Settings immediately.
+编译使用 .NET Framework 自带的 C# 编译器，无需还原包或联网。产物为 `source/dist/EdgePush.exe`，同时会把提示音复制到该目录。加上 `--settings` 参数启动可立即打开设置。
 
-Developer checks: `--self-test` tests geometry, `--diagnostics` tests settings and rendering, and `--clock-test` samples animation-clock callbacks. They write reports beside the tested executable and should be run in a writable test folder. The tests do not enable Windows startup.
+开发者自检：`--self-test` 校验几何逻辑，`--diagnostics` 校验设置与渲染，`--clock-test` 采样动画计时器回调，`--gradient-test` 校验渐变边缘。这些模式会在被测 exe 同级目录写入报告，请在可写目录中运行，且不会写入开机启动项。
 
-Source: `source/EdgePush.cs`. Icon: `source/assets/EdgePush.ico`; regenerate it with `source/make-icon.ps1`. Contributions and reproducible bug reports are welcome. For a boundary issue, include display resolutions, relative placement, scaling percentages, direction and selected resistance; do not include private desktop screenshots.
+源码：`source/EdgePush.cs`。图标：`source/assets/EdgePush.ico`，可用 `source/make-icon.ps1` 重新生成。欢迎提交问题与改进；反馈边界问题时请附显示器分辨率、相对摆放、缩放比例、移动方向和阻力值，请勿附上包含隐私的桌面截图。
 
-## Türkçe
+## 汉化说明
 
-EdgePush, **aynı bilgisayara bağlı ekranlar** arasında fare geçişine direnç ve görsel efekt ekleyen küçük bir Windows aracıdır.
+- 界面文本采用英文 / 土耳其语 / 简体中文三语表，中文字符串与原版 `Words.Get` 机制一致，默认语言为简体中文。
+- 中文界面使用 `Microsoft YaHei UI` 字体，英文与土耳其语仍使用 `Segoe UI`。
+- 由于浮动特效与画笔动画依赖原有绘制管线，本次汉化仅涉及文案、字体与语言选项，未改动阻力算法、特效绘制与多显示器几何判定。
+- 上游英文文档保持可查：见下方 English 部分或原始仓库。
 
-**[Son Windows sürümünü indir](https://github.com/Fatihx64/EdgePush/releases/latest)**, ZIP'i yazılabilir bir klasöre çıkar ve `EdgePush.exe` dosyasını çalıştır. Uygulama sistem tepsisinde başlar; simgeye çift tıklayarak ayarları aç. Varsayılan dil İngilizcedir; sağ üstten Türkçe seçilebilir.
+## English
 
-![Türkçe ayarlar](source/assets/readme/settings-tr.png)
+Fork of [Fatihx64/EdgePush](https://github.com/Fatihx64/EdgePush) with an added Simplified Chinese interface, which is now the default language. English and Turkish remain selectable in Settings.
 
-Fareyi ortak ekran sınırına doğru ittikçe basınç birikir. Direnç aşılınca karşı ekrana geçilir. İzin verildiğinde Ctrl ile serbestçe geçilebilir. Ayarlar penceresindeki **×**, uygulamayı tepsiye gizler; tamamen kapatmak için tepsi menüsünden **Çıkış** seçilir.
+A small Windows utility that adds resistance and visual effects when the mouse crosses between displays on the same computer. Download `EdgePush-Windows-x64.zip` from Releases, extract it into a writable folder and run `EdgePush.exe`. It starts in the system tray; double-click the tray icon to open Settings. Hold **Ctrl** to bypass resistance when enabled. Closing Settings hides it to the tray; use **Exit** in the tray menu to stop the program.
 
-- Beş sayısal ayar hem slider sürüklenerek hem sayı yazılarak düzenlenir; değerler eşleniktir.
-- Direnç 40–2400 px, basıncı tutma 80–1200 ms, parlaklık %15–100, çizgi 1–10 px, varış süresi 150–1200 ms.
-- 15/30/60/120 FPS hedefi; ses, Ctrl geçişi ve tüm ekran kenarını kaplama seçenekleri bulunur.
-- Gökkuşağı zar, yumuşak renk geçişi, altın kıvılcım ve diğer efektler seçilebilir. Kendi paletini kullanan efektlerde renk seçimi kapanır; destekleyenlerde yeniden açılır.
-- Tam kenar modu kaynak ekranın bütün kenarını çizer. Gerçek fare geçişi ortak sınırla sınırlıdır; çapraz köşe hareketleri de kontrol edilir.
-- Windows ile başlat seçeneği varsayılan olarak kapalıdır. Açıldığında yalnız geçerli kullanıcı için başlangıç kaydı eklenir. Klasörü taşımadan veya silmeden önce bu seçeneği kapatın.
+Settings: Resistance (40–2400 px), Pressure hold (80–1200 ms), Brightness (15–100%), Line width (1–10 px), Arrival duration (150–1200 ms), Frame rate (15/30/60/120 FPS), Full display edge, Ctrl bypass, Sound and Start with Windows. All five numeric settings support both a slider and typed input and stay synchronized.
 
-Windows 10/11 x64 ve .NET Framework 4.8 gerekir. Normal kullanımda yönetici izni, Python, tarayıcı veya ağ bağlantısı gerekmez. Ayarlar EXE yanındaki `settings.json` dosyasına yazılır. Windows ilkesi başlangıç kaydına izin vermezse hata bildirilir. Ekran yerleşimini değiştirince tepsi menüsünden ekranları yeniden algılayın.
-
-Efektler boşta sürekli çizilmez. FPS, donanım ve Windows zamanlamasıyla sınırlı bir hedeftir. Ağ üzerinden başka bilgisayara geçiş yapılmaz. UAC, oyunlar, uyku sonrası ve tüm karma DPI düzenleri kapsamlı biçimde test edilmiş değildir. Enjekte edilen veya mutlak konum kullanan fare girdileri dirençten geçebilir.
-
-Derlemek için yukarıdaki `source/build.ps1`, kontroller için `source/test.ps1` komutlarını kullanın. Kaynak kod MIT lisansıyla açıktır; [doğrulama notları](source/docs/VALIDATION.md) test kapsamını ve sınırlarını açıklar.
-
+Requirements: Windows 10/11 x64 and .NET Framework 4.8. Build with `source/build.ps1`, validate with `source/test.ps1`. Licensed under MIT.

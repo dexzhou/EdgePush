@@ -5,7 +5,7 @@ Release candidate: 1.0.0, checked locally on Windows x64 on 2026-10-27.
 ## Automated checks
 
 - 23 assertions cover shared-edge geometry, negative coordinates, horizontal and vertical arrangements, corner-only contact, gaps and diagonal movement around the top/bottom/left/right ends of uneven neighboring displays.
-- Settings checks exercise all five slider/number pairs in both directions and English-to-Turkish switching.
+- Settings checks exercise all five slider/number pairs in both directions and English-to-Turkish-to-Chinese switching.
 - All eleven effect selections are checked for the correct color-control state. The four FPS choices are checked against the stored values.
 - Closing Settings is checked to hide the window without disposing it. Explicit shutdown still disposes resources.
 - Ten edge and ten arrival variants render successfully. Full-edge tests deliberately use a shared span of 443..1080 and a source span of 0..1080, with nontransparent pixels asserted near both source ends. A horizontal negative-coordinate source span is also checked.
@@ -41,3 +41,10 @@ Gradient glow now uses a cached premultiplied pixel surface instead of repeating
 
 
 Eight gradient phase/direction cases assert monotonically increasing alpha toward the source edge and zero destination-side pixels. All existing geometry, settings, rendering and clock tests passed after the folder reorganization.
+
+## 1.1.0 Simplified Chinese localization
+
+The settings panel now offers Simplified Chinese, English and Turkish, with Simplified Chinese as the default for fresh installations. Chinese labels use the `Microsoft YaHei UI` font while English and Turkish keep `Segoe UI`. Only strings, fonts and the language selector changed; resistance, effect rendering and seam geometry are untouched.
+
+The diagnostics run switched the panel to Turkish and back to Chinese, saving `settings-tr.png` and `settings-zh.png`, and asserted the stored language after each switch. The automatic close timer used by that run is 8 seconds so the screenshot sequence is not interrupted on slow machines.
+
