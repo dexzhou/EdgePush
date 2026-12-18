@@ -11,8 +11,8 @@ using System.Threading;
 
 [assembly:System.Reflection.AssemblyTitle("EdgePush")]
 [assembly:System.Reflection.AssemblyProduct("EdgePush")]
-[assembly:System.Reflection.AssemblyVersion("1.1.0.0")]
-[assembly:System.Reflection.AssemblyFileVersion("1.1.0.0")]
+[assembly:System.Reflection.AssemblyVersion("1.1.3.0")]
+[assembly:System.Reflection.AssemblyFileVersion("1.1.3.0")]
 
 namespace EdgePush {
 static class Native {
@@ -38,26 +38,30 @@ static class Native {
  [DllImport("user32.dll")] public static extern bool UpdateLayeredWindow(IntPtr hwnd,IntPtr dst,ref Point pos,ref Size size,IntPtr src,ref Point origin,uint key,ref Blend blend,uint flags);
 }
 sealed class Settings {
- public bool enabled=true, sound=true, ctrl_bypass=true;
+ public bool enabled=true, ctrl_bypass=true;
  public int threshold=120, release_ms=240, fps=60, effect=8, theme=0;
  public string language="zh";public int version=4;
  public bool full_edge=true; public int opacity=85, thickness=3, duration=500;
+ // 0 表示静音；旧版 settings.json 里的 sound=false 会在 Load 时转换过来
+ public int volume=85;
  public static readonly string PathName=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"settings.json");
  public static Settings Load() {
   var serializer=new JavaScriptSerializer(); Settings s=new Settings();
-  try { if(File.Exists(PathName)) {string json=File.ReadAllText(PathName);s=serializer.Deserialize<Settings>(json)??s;if(!serializer.Deserialize<Dictionary<string,object>>(json).ContainsKey("version")){s.effect=8;s.language="zh";}}
+  try { if(File.Exists(PathName)) {string json=File.ReadAllText(PathName);s=serializer.Deserialize<Settings>(json)??s;var d=serializer.Deserialize<Dictionary<string,object>>(json);
+    if(!d.ContainsKey("version")){s.effect=8;s.language="zh";}
+    if(!d.ContainsKey("volume")&&d.ContainsKey("sound")&&!Convert.ToBoolean(d["sound"]))s.volume=0;}
    else { string old=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"config.json");
     if(File.Exists(old)) { var d=serializer.Deserialize<Dictionary<string,object>>(File.ReadAllText(old));
      if(d.ContainsKey("threshold")) s.threshold=Convert.ToInt32(d["threshold"]);
      if(d.ContainsKey("enabled")) s.enabled=Convert.ToBoolean(d["enabled"]);
-     if(d.ContainsKey("sound")) s.sound=Convert.ToBoolean(d["sound"]);
+     if(d.ContainsKey("sound")&&!Convert.ToBoolean(d["sound"])) s.volume=0;
      if(d.ContainsKey("ctrl_bypass")) s.ctrl_bypass=Convert.ToBoolean(d["ctrl_bypass"]);
      if(d.ContainsKey("theme")) s.theme=Math.Max(0,Array.IndexOf(new[]{"cyan","purple","emerald","solar","ice"},Convert.ToString(d["theme"])));
     }
    }
   } catch(Exception ex) { MessageBox.Show(Words.Get(s,"Could not read settings; defaults will be used.","Ayarlar okunamadı; varsayılanlar kullanılacak.","无法读取设置，将使用默认值。")+"\n"+ex.Message,"EdgePush"); }
   s.threshold=Math.Max(40,Math.Min(2400,s.threshold)); s.release_ms=Math.Max(80,Math.Min(1200,s.release_ms));
-  s.effect=Math.Max(0,Math.Min(10,s.effect));s.theme=Math.Max(0,Math.Min(4,s.theme));if(Array.IndexOf(new[]{15,30,60,120},s.fps)<0)s.fps=60;s.opacity=Math.Max(15,Math.Min(100,s.opacity));s.thickness=Math.Max(1,Math.Min(10,s.thickness));s.duration=Math.Max(150,Math.Min(1200,s.duration));s.language=s.language=="tr"?"tr":s.language=="en"?"en":"zh";s.version=4;return s;
+  s.effect=Math.Max(0,Math.Min(10,s.effect));s.theme=Math.Max(0,Math.Min(4,s.theme));if(Array.IndexOf(new[]{15,30,60,120},s.fps)<0)s.fps=60;s.opacity=Math.Max(15,Math.Min(100,s.opacity));s.thickness=Math.Max(1,Math.Min(10,s.thickness));s.duration=Math.Max(150,Math.Min(1200,s.duration));s.volume=Math.Max(0,Math.Min(100,s.volume));s.language=s.language=="tr"?"tr":s.language=="en"?"en":"zh";s.version=4;return s;
  }
  public void Save() {
   string temp=PathName+".tmp";
@@ -230,7 +234,7 @@ sealed class Engine : IDisposable {
     overlay.Edge=seam;var source=Screen.FromPoint(from).Bounds;overlay.SourceStart=seam.Vertical?source.Top:source.Left;overlay.SourceEnd=seam.Vertical?source.Bottom:source.Right;overlay.Direction=dir;overlay.Vertical=seam.Vertical;overlay.Ratio=pressure/cfg.threshold;overlay.Arrival=pass;
     if(pass){overlay.Center=result;arrivalStart=now;pressure=0;active=null;
      string sound=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"click.wav");
-     if(cfg.sound&&File.Exists(sound))PlaySound(sound,IntPtr.Zero,0x20000|1|2);
+     if(File.Exists(sound))Sfx.Play(sound,cfg.volume);
     }
     timer.Fps=cfg.fps;timer.Start();return new IntPtr(1);
    }
@@ -239,7 +243,6 @@ sealed class Engine : IDisposable {
   }catch{Reset();}
   return Native.CallNextHookEx(hook,code,wp,lp);
  }
- [DllImport("winmm.dll",CharSet=CharSet.Unicode)]static extern bool PlaySound(string file,IntPtr module,uint flags);
  void Tick(object sender,EventArgs e){double now=clock.Elapsed.TotalMilliseconds;
   if(preview){double t=(now-arrivalStart)/700;if(t<1){overlay.Ratio=t;overlay.Arrival=false;overlay.Render(0);return;}preview=false;overlay.Arrival=true;arrivalStart=now;}
   if(overlay.Arrival){double t=(now-arrivalStart)/cfg.duration;if(t>=1){Reset();return;}overlay.Render(t);}
@@ -248,23 +251,82 @@ sealed class Engine : IDisposable {
  public void Preview(){Reset();overlay.Edge=Seams.Count>0?Seams[0]:null;overlay.Center=overlay.Edge==null?Cursor.Position:overlay.Edge.Vertical?new Point(overlay.Edge.Coordinate,(overlay.Edge.Start+overlay.Edge.End)/2):new Point((overlay.Edge.Start+overlay.Edge.End)/2,overlay.Edge.Coordinate);overlay.Vertical=overlay.Edge==null||overlay.Edge.Vertical;if(overlay.Edge!=null){Point sourcePoint=overlay.Vertical?new Point(overlay.Edge.Coordinate-1,overlay.Center.Y):new Point(overlay.Center.X,overlay.Edge.Coordinate-1);var bounds=Screen.FromPoint(sourcePoint).Bounds;overlay.SourceStart=overlay.Vertical?bounds.Top:bounds.Left;overlay.SourceEnd=overlay.Vertical?bounds.Bottom:bounds.Right;overlay.Direction=1;}arrivalStart=clock.Elapsed.TotalMilliseconds;preview=true;timer.Fps=cfg.fps;timer.Start();}
  public void Dispose(){if(hook!=IntPtr.Zero)Native.UnhookWindowsHookEx(hook);hook=IntPtr.Zero;timer.Dispose();overlay.Dispose();}
 }
+// 通过按比例缩放内存中的 16 位 PCM 采样实现独立音量，避免改动系统整体播放音量；percent 为 0 时直接静音。
+static class Sfx {
+ static byte[] source,scaled;static int applied=-1;static GCHandle pin;
+ [DllImport("winmm.dll")]static extern bool PlaySound(IntPtr data,IntPtr module,uint flags);
+ public static bool Play(string path,int percent){
+  if(percent<=0)return true;
+  try{
+   if(applied!=percent){applied=percent;if(pin.IsAllocated)pin.Free();scaled=Scaled(path,percent);pin=GCHandle.Alloc(scaled,GCHandleType.Pinned);}
+   return PlaySound(pin.AddrOfPinnedObject(),IntPtr.Zero,1|2|4);
+  }catch{return false;}
+ }
+ public static byte[] Scaled(string path,int percent){
+  if(source==null)source=File.ReadAllBytes(path);
+  byte[] copy=(byte[])source.Clone();Scale(copy,percent);return copy;
+ }
+ static void Scale(byte[] data,int percent){
+  int format=20,offset=12;
+  while(offset+8<=data.Length){
+   string id=System.Text.Encoding.ASCII.GetString(data,offset,4);int size=BitConverter.ToInt32(data,offset+4);
+   if(id=="fmt ")format=offset+8;
+   else if(id=="data"){
+    if(format+16>data.Length||BitConverter.ToUInt16(data,format+14)!=16)return;
+    int end=Math.Min(data.Length,offset+8+size)&~1;
+    for(int i=offset+8;i+1<end;i+=2){int value=BitConverter.ToInt16(data,i)*percent/100;data[i]=(byte)value;data[i+1]=(byte)(value>>8);}
+    return;
+   }
+   offset+=8+size+(size&1);
+  }
+ }
+}
 static class Words {
  public static string Get(Settings cfg,string en,string tr,string zh){return cfg.language=="zh"?zh:cfg.language=="tr"?tr:en;}
 }
 sealed class Sample : Control {
- readonly Settings cfg;public Sample(Settings c){cfg=c;DoubleBuffered=true;Size=new Size(552,110);}
- protected override void OnPaint(PaintEventArgs e){var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;g.Clear(Color.FromArgb(12,16,23));int mid=Width/2;
-  using(var b=new SolidBrush(Color.FromArgb(24,33,45))){g.FillRectangle(b,12,8,mid-20,Height-16);g.FillRectangle(b,mid+8,8,mid-20,Height-16);}
-  if(cfg.effect>=8)Overlay.Reference(g,cfg,true,5,Height-5,mid,Height/2,.8f,0,-1,1);
-  else if(cfg.effect!=4)for(int i=4;i>=0;i--)using(var p=new Pen(Color.FromArgb(i==0?230:20,Overlay.Colors[cfg.theme]),cfg.thickness+i*4))g.DrawLine(p,mid,cfg.full_edge?5:30,mid,cfg.full_edge?Height-5:Height-30);
-  using(var f=new Font(cfg.language=="zh"?"Microsoft YaHei UI":"Segoe UI",9))using(var b=new SolidBrush(Color.FromArgb(160,180,200))){g.DrawString(Words.Get(cfg,"Display 1","Ekran 1","显示器 1"),f,b,25,Height-30);g.DrawString(Words.Get(cfg,"Display 2","Ekran 2","显示器 2"),f,b,mid+25,Height-30);}
+ readonly Settings cfg;readonly bool stacked;
+ public Sample(Settings c){cfg=c;DoubleBuffered=true;Size=new Size(552,110);stacked=IsStacked();}
+ // 根据实际显示器布局判断预览图方向：上下堆叠返回 true，左右并排返回 false
+ public static bool IsStacked(){
+  var screens=Screen.AllScreens;var rects=new Rectangle[screens.Length];
+  for(int i=0;i<rects.Length;i++)rects[i]=screens[i].Bounds;
+  return IsStacked(rects);
+ }
+ public static bool IsStacked(Rectangle[] rects){
+  if(rects.Length==0)return false;
+  if(rects.Length==1)return rects[0].Height>rects[0].Width;
+  var seams=Seam.Find(rects);bool vertical=false,horizontal=false;
+  foreach(var seam in seams){if(seam.Vertical)vertical=true;else horizontal=true;}
+  if(horizontal!=vertical)return horizontal;
+  if(seams.Count>0)return false;
+  int left=rects[0].Left,top=rects[0].Top,right=rects[0].Right,bottom=rects[0].Bottom;
+  foreach(var r in rects){left=Math.Min(left,r.Left);top=Math.Min(top,r.Top);right=Math.Max(right,r.Right);bottom=Math.Max(bottom,r.Bottom);}
+  return bottom-top>right-left;
+ }
+ protected override void OnPaint(PaintEventArgs e){var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;g.Clear(Color.FromArgb(12,16,23));int mid=Width/2,midY=Height/2;
+  using(var b=new SolidBrush(Color.FromArgb(24,33,45))){
+   if(stacked){g.FillRectangle(b,12,8,Width-24,midY-16);g.FillRectangle(b,12,midY+8,Width-24,Height-midY-16);}
+   else{g.FillRectangle(b,12,8,mid-20,Height-16);g.FillRectangle(b,mid+8,8,mid-20,Height-16);}
+  }
+  if(stacked){
+   if(cfg.effect>=8)Overlay.Reference(g,cfg,false,5,Width-5,midY,mid,.8f,0,-1,1);
+   else if(cfg.effect!=4)for(int i=4;i>=0;i--)using(var p=new Pen(Color.FromArgb(i==0?230:20,Overlay.Colors[cfg.theme]),cfg.thickness+i*4))g.DrawLine(p,cfg.full_edge?5:30,midY,cfg.full_edge?Width-5:Width-30,midY);
+  }else{
+   if(cfg.effect>=8)Overlay.Reference(g,cfg,true,5,Height-5,mid,Height/2,.8f,0,-1,1);
+   else if(cfg.effect!=4)for(int i=4;i>=0;i--)using(var p=new Pen(Color.FromArgb(i==0?230:20,Overlay.Colors[cfg.theme]),cfg.thickness+i*4))g.DrawLine(p,mid,cfg.full_edge?5:30,mid,cfg.full_edge?Height-5:Height-30);
+  }
+  using(var f=new Font(cfg.language=="zh"?"Microsoft YaHei UI":"Segoe UI",9))using(var b=new SolidBrush(Color.FromArgb(160,180,200))){
+   if(stacked){g.DrawString(Words.Get(cfg,"Display 1","Ekran 1","显示器 1"),f,b,24,midY-26);g.DrawString(Words.Get(cfg,"Display 2","Ekran 2","显示器 2"),f,b,24,Height-26);}
+   else{g.DrawString(Words.Get(cfg,"Display 1","Ekran 1","显示器 1"),f,b,25,Height-30);g.DrawString(Words.Get(cfg,"Display 2","Ekran 2","显示器 2"),f,b,mid+25,Height-30);}
+  }
  }
 }
 sealed class Panel : Form {
  readonly Settings cfg;readonly Engine engine;readonly Action changed;Sample sample;ComboBox colorBox;public bool AllowClose;
  readonly System.Windows.Forms.Timer saveTimer=new System.Windows.Forms.Timer{Interval=220};
  public Panel(Settings c,Engine en,Action notify){cfg=c;engine=en;changed=notify;
-  Text="EdgePush";ClientSize=new Size(600,725);StartPosition=FormStartPosition.CenterScreen;Font=new Font("Segoe UI",10);BackColor=Color.FromArgb(19,23,30);ForeColor=Color.FromArgb(230,235,240);FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;Icon=Assets.Icon;
+  Text="EdgePush";ClientSize=new Size(600,756);StartPosition=FormStartPosition.CenterScreen;Font=new Font("Segoe UI",10);BackColor=Color.FromArgb(19,23,30);ForeColor=Color.FromArgb(230,235,240);FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;Icon=Assets.Icon;
   saveTimer.Tick+=delegate{saveTimer.Stop();cfg.Save();};Build();
  }
  string T(string en,string tr,string zh){return Words.Get(cfg,en,tr,zh);}
@@ -283,9 +345,10 @@ sealed class Panel : Form {
   Number(T("Brightness","Parlaklık","亮度"),470,15,100,5,cfg.opacity,"%",delegate(int v){cfg.opacity=v;});
   Number(T("Line width","Çizgi kalınlığı","线条宽度"),514,1,10,1,cfg.thickness,"px",delegate(int v){cfg.thickness=v;});
   Number(T("Arrival duration","Varış süresi","突破动画时长"),558,150,1200,50,cfg.duration,"ms",delegate(int v){cfg.duration=v;});
-  Check(T("Ctrl bypass","Ctrl ile geçiş","Ctrl 键免阻"),24,613,cfg.ctrl_bypass,delegate(bool v){cfg.ctrl_bypass=v;});Check(T("Sound","Ses","音效"),230,613,cfg.sound,delegate(bool v){cfg.sound=v;});var fps=Combo(new[]{"15 FPS","30 FPS","60 FPS","120 FPS"},Array.IndexOf(new[]{15,30,60,120},cfg.fps),420,609,156);fps.SelectedIndexChanged+=delegate{cfg.fps=new[]{15,30,60,120}[fps.SelectedIndex];Save();};
-  Check(T("Start with Windows","Windows ile başlat","开机自启"),24,644,Startup.Enabled,delegate(bool value){try{Startup.Set(value);}catch(Exception ex){MessageBox.Show(ex.Message,T("Startup setting failed","Başlangıç ayarı değiştirilemedi","开机自启动设置失败"));BeginInvoke((Action)delegate{Control[] old=new Control[Controls.Count];Controls.CopyTo(old,0);foreach(Control item in old)item.Dispose();Build();});}});
-  ButtonAt(T("Preview on display edge","Ekran kenarında önizle","在屏幕边缘预览"),24,671,325,delegate{engine.Preview();});ButtonAt(T("Hide to tray","Tepsiye gizle","隐藏到托盘"),365,671,211,delegate{Close();});
+  Check(T("Ctrl bypass","Ctrl ile geçiş","Ctrl 键免阻"),24,613,cfg.ctrl_bypass,delegate(bool v){cfg.ctrl_bypass=v;});var fps=Combo(new[]{"15 FPS","30 FPS","60 FPS","120 FPS"},Array.IndexOf(new[]{15,30,60,120},cfg.fps),420,609,156);fps.SelectedIndexChanged+=delegate{cfg.fps=new[]{15,30,60,120}[fps.SelectedIndex];Save();};
+  Number(T("Volume (0 = mute)","Ses düzeyi (0 = sessiz)","音量（0 为静音）"),648,0,100,5,cfg.volume,"%",delegate(int v){cfg.volume=v;Sfx.Play(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"click.wav"),v);});
+  Check(T("Start with Windows","Windows ile başlat","开机自启"),24,689,Startup.Enabled,delegate(bool value){try{Startup.Set(value);}catch(Exception ex){MessageBox.Show(ex.Message,T("Startup setting failed","Başlangıç ayarı değiştirilemedi","开机自启动设置失败"));BeginInvoke((Action)delegate{Control[] old=new Control[Controls.Count];Controls.CopyTo(old,0);foreach(Control item in old)item.Dispose();Build();});}});
+  ButtonAt(T("Preview on display edge","Ekran kenarında önizle","在屏幕边缘预览"),24,716,325,delegate{engine.Preview();});ButtonAt(T("Hide to tray","Tepsiye gizle","隐藏到托盘"),365,716,211,delegate{Close();});
   ResumeLayout();
  }
  Label LabelAt(string text,int x,int y){var l=new Label{Text=text,Location=new Point(x,y),AutoSize=true};Controls.Add(l);return l;}
@@ -313,7 +376,7 @@ sealed class App : ApplicationContext {
   settings=(ToolStripMenuItem)menu.Items.Add("",null,delegate{ShowPanel();});toggle=(ToolStripMenuItem)menu.Items.Add("",null,delegate{cfg.enabled=!cfg.enabled;engine.Reset();cfg.Save();Update();});refresh=(ToolStripMenuItem)menu.Items.Add("",null,delegate{engine.Refresh();});exit=(ToolStripMenuItem)menu.Items.Add("",null,delegate{ExitThread();});
   tray=new NotifyIcon{Icon=Assets.Icon,Text="EdgePush",ContextMenuStrip=menu,Visible=true};tray.DoubleClick+=delegate{ShowPanel();};Update();if(show)ShowPanel();
  }
- void Update(){settings.Text=Words.Get(cfg,"Settings","Ayarlar","设置");refresh.Text=Words.Get(cfg,"Refresh displays","Ekranları yeniden algıla","刷新显示器");exit.Text=Words.Get(cfg,"Exit","Çıkış","退出");toggle.Text=cfg.enabled?Words.Get(cfg,"Pause resistance","Direnci duraklat","暂停阻力"):Words.Get(cfg,"Enable resistance","Direnci etkinleştir","开启阻力");tray.Text="EdgePush · "+(cfg.enabled?Words.Get(cfg,"Enabled","Etkin","已启用"):Words.Get(cfg,"Paused","Duraklatıldı","已暂停"));}
+ void Update(){settings.Text=Words.Get(cfg,"Settings","Ayarlar","设置");refresh.Text=Words.Get(cfg,"Refresh displays","Ekranları yeniden algıla","检测显示器");exit.Text=Words.Get(cfg,"Exit","Çıkış","退出");toggle.Text=cfg.enabled?Words.Get(cfg,"Pause resistance","Direnci duraklat","暂停阻力"):Words.Get(cfg,"Enable resistance","Direnci etkinleştir","开启阻力");tray.Text="EdgePush · "+(cfg.enabled?Words.Get(cfg,"Enabled","Etkin","已启用"):Words.Get(cfg,"Paused","Duraklatıldı","已暂停"));}
  void ShowPanel(){if(panel==null||panel.IsDisposed)panel=new Panel(cfg,engine,Update);panel.Show();panel.Activate();}
  protected override void ExitThreadCore(){if(panel!=null){panel.AllowClose=true;panel.Close();panel.Dispose();}tray.Visible=false;tray.Dispose();engine.Dispose();base.ExitThreadCore();}
 }
@@ -322,6 +385,7 @@ static class Program {
   if(Array.IndexOf(args,"--diagnostics")>=0){Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);Application.ThreadException+=delegate(object sender,ThreadExceptionEventArgs e){File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"diagnostics-error.txt"),e.Exception.ToString());Environment.Exit(1);};AppDomain.CurrentDomain.UnhandledException+=delegate(object sender,UnhandledExceptionEventArgs e){File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"diagnostics-error.txt"),e.ExceptionObject.ToString());};}
 
   if(Array.IndexOf(args,"--gradient-test")>=0){Tests.Gradient();return;}
+  if(Array.IndexOf(args,"--sound-test")>=0){Tests.Sound();return;}
   if(Array.IndexOf(args,"--clock-test")>=0){Tests.Clocks();return;}
   if(Array.IndexOf(args,"--self-test")>=0){Tests.Run();return;}
   if(Array.IndexOf(args,"--diagnostics")>=0){
@@ -346,9 +410,9 @@ static class Program {
     var captureTimer=new System.Windows.Forms.Timer{Interval=400};captureTimer.Tick+=delegate{captureTimer.Stop();using(var image=new Bitmap(panel.Width,panel.Height)){panel.DrawToBitmap(image,new Rectangle(Point.Empty,panel.Size));image.Save(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"settings-preview.png"));}
      var sliders=new List<TrackBar>();var numbers=new List<NumericUpDown>();ComboBox language=null;
      foreach(Control control in panel.Controls){if(control is TrackBar)sliders.Add((TrackBar)control);if(control is NumericUpDown)numbers.Add((NumericUpDown)control);if(control is ComboBox&&((ComboBox)control).Items.Contains("English"))language=(ComboBox)control;}
-     if(sliders.Count!=5||numbers.Count!=5||language==null)throw new Exception("Settings controls missing");
+     if(sliders.Count!=6||numbers.Count!=6||language==null)throw new Exception("Settings controls missing");
      for(int i=0;i<sliders.Count;i++){sliders[i].Value=sliders[i].Minimum;if(numbers[i].Value!=sliders[i].Minimum)throw new Exception("Slider to number failed");numbers[i].Value=numbers[i].Maximum;if(sliders[i].Value!=numbers[i].Maximum)throw new Exception("Number to slider failed");}
-     for(int i=0;i<sliders.Count;i++)sliders[i].Value=new[]{120,240,85,3,500}[i];language.SelectedIndex=2;Application.DoEvents();panel.Refresh();using(var image=new Bitmap(panel.Width,panel.Height)){panel.DrawToBitmap(image,new Rectangle(Point.Empty,panel.Size));image.Save(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"settings-tr.png"));}
+     for(int i=0;i<sliders.Count;i++)sliders[i].Value=new[]{120,240,85,3,500,50}[i];language.SelectedIndex=2;Application.DoEvents();panel.Refresh();using(var image=new Bitmap(panel.Width,panel.Height)){panel.DrawToBitmap(image,new Rectangle(Point.Empty,panel.Size));image.Save(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"settings-tr.png"));}
      if(cfg.language!="tr")throw new Exception("Language switch failed");
      foreach(Control control in panel.Controls){var box=control as ComboBox;if(box!=null&&box.Items.Contains("English"))language=box;}
      language.SelectedIndex=0;Application.DoEvents();panel.Refresh();using(var image=new Bitmap(panel.Width,panel.Height)){panel.DrawToBitmap(image,new Rectangle(Point.Empty,panel.Size));image.Save(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"settings-zh.png"));}
@@ -358,7 +422,7 @@ static class Program {
      for(int i=0;i<11;i++){effects.SelectedIndex=i;if(colors.Enabled!=(i!=4&&i<8))throw new Exception("Color availability mismatch: "+i);}
      for(int i=0;i<4;i++){fpsOptions.SelectedIndex=i;if(cfg.fps!=new[]{15,30,60,120}[i])throw new Exception("FPS selection mismatch");}
      effects.SelectedIndex=8;fpsOptions.SelectedIndex=2;panel.Close();if(panel.IsDisposed||panel.Visible)throw new Exception("Close did not hide to tray");panel.Show();
-     File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"ui-test.txt"),"5 sliders synchronized both ways; EN/TR/ZH switch; all 11 color-availability states; 15/30/60/120 FPS selection; close-to-tray passed");engine.Preview();};captureTimer.Start();
+     File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"ui-test.txt"),"6 sliders (including volume) synchronized both ways; EN/TR/ZH switch; all 11 color-availability states; 15/30/60/120 FPS selection; close-to-tray passed");engine.Preview();};captureTimer.Start();
     var timer=new System.Windows.Forms.Timer{Interval=8000};timer.Tick+=delegate{timer.Stop();panel.AllowClose=true;panel.Close();};timer.Start();Application.Run(panel);timer.Dispose();captureTimer.Dispose();
    }return;
   }
@@ -372,6 +436,26 @@ static class Program {
  }
 }
 static class Tests {
+ public static void Sound(){
+  string path=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"click.wav");
+  int full=Peak(Sfx.Scaled(path,100)),half=Peak(Sfx.Scaled(path,50)),mute=Peak(Sfx.Scaled(path,0));
+  if(full<=0||mute!=0||Math.Abs(half*2-full)>2)throw new Exception("Volume scaling failed: "+full+"/"+half+"/"+mute);
+  if(!Sfx.Play(path,60))throw new Exception("Memory playback rejected");
+  File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"sound-test.txt"),"peak samples at 100/50/0%: "+full+"/"+half+"/"+mute+"; 60% memory playback accepted");
+ }
+ static int Peak(byte[] wav){
+  int offset=12,peak=0;
+  while(offset+8<=wav.Length){
+   int size=BitConverter.ToInt32(wav,offset+4);
+   if(System.Text.Encoding.ASCII.GetString(wav,offset,4)=="data"){
+    int end=Math.Min(wav.Length,offset+8+size)&~1;
+    for(int i=offset+8;i+1<end;i+=2){int value=Math.Abs((int)BitConverter.ToInt16(wav,i));if(value>peak)peak=value;}
+    return peak;
+   }
+   offset+=8+size+(size&1);
+  }
+  return peak;
+ }
  public static void Gradient(){var cfg=new Settings{effect=9};int checks=0;
   foreach(int dir in new[]{1,-1})foreach(float phase in new[]{0f,.2f,.5f,1f})using(var image=new Bitmap(320,240,System.Drawing.Imaging.PixelFormat.Format32bppPArgb))using(var graphics=Graphics.FromImage(image)){
    Overlay.Reference(graphics,cfg,true,0,240,160,120,.8f,phase,-1,dir);bool smooth=true,clear=true;
@@ -397,6 +481,11 @@ static class Tests {
   check(seams[0].Cross(new Point(0,1079),new Point(-10,1090)));check(seams[0].Cross(new Point(1919,1079),new Point(1950,1090)));
   check(seams[0].Cross(new Point(-10,1080),new Point(0,1070)));check(seams[0].Cross(new Point(1950,1080),new Point(1919,1070)));
   for(int corner=0;corner<4;corner++){var settings=new Settings{fps=new[]{15,30,60,120}[corner]};check(Array.IndexOf(new[]{15,30,60,120},settings.fps)>=0);}
+  check(!Sample.IsStacked(new[]{new Rectangle(0,0,1920,1080),new Rectangle(1920,0,1920,1080)}));
+  check(Sample.IsStacked(new[]{new Rectangle(0,0,1920,1080),new Rectangle(0,1080,1920,1080)}));
+  check(Sample.IsStacked(new[]{new Rectangle(0,-1080,1920,1080),new Rectangle(0,0,1920,1080)}));
+  check(Sample.IsStacked(new[]{new Rectangle(0,0,1080,1920)}));
+  check(!Sample.IsStacked(new[]{new Rectangle(0,0,1920,1080)}));
   File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"self-test.txt"),count+" geometry assertions passed");
  }
 }

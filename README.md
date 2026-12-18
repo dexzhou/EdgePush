@@ -36,18 +36,20 @@
 | 突破动画时长 | 穿越成功后的动画时长，150–1200 ms |
 | 帧率 | 15 / 30 / 60 / 120 FPS 目标值 |
 | Ctrl 键免阻 | 按住 Ctrl 时不施加阻力 |
-| 音效 | 穿越成功时播放 `click.wav` |
+| 音量 | 穿越音效音量，0–100%，调到 0 即为静音；拖动滑条或修改数值时会立即按新音量试听 |
 | 开机自启 | 为当前 Windows 用户注册登录启动项 |
 
 五个数值项**既支持拖动滑块，也支持直接输入数字**，两者实时同步。所有改动立即生效，连续的磁盘写入会自动合并。语言可选简体中文、English、Türkçe，选择结果会被记住。
 
+音量通过缩放内存中的 `click.wav` 采样实现，只影响本程序音效，不会改动系统音量；调到 0 时完全不播放。
+
 特效包括：传送门、波浪、水晶、线条、电流、火花、极光、彩虹膜、渐变辉光、火花迸发。彩虹膜会朝光标方向弯曲，并在突破时张开，且不会在目标屏幕上多画一圈轮廓。
 
-托盘菜单还提供“暂停阻力”和“刷新显示器”。改变显示器摆放后请执行一次刷新。支持上下堆叠的显示器和负坐标的桌面布局；真正的穿越区域仅限共享边界，而“整条边缘”的视觉效果可以超出该重叠范围。共享边缘端部的斜向移动会同时校验两块相邻显示器。
+托盘菜单还提供“暂停阻力”和“检测显示器”。改变显示器摆放后请执行一次检测。支持上下堆叠的显示器和负坐标的桌面布局；真正的穿越区域仅限共享边界，而“整条边缘”的视觉效果可以超出该重叠范围。共享边缘端部的斜向移动会同时校验两块相邻显示器。
 
 ## 启动、文件与卸载
 
-`settings.json` 保存在 exe 同级目录，请确保该目录可写。可选的 `click.wav` 为穿越音效，取消勾选“音效”即可静音。
+`settings.json` 保存在 exe 同级目录，请确保该目录可写。可选的 `click.wav` 为穿越音效，用“音量”滑条调节强度，调到 0 即静音。
 
 “开机自启”默认关闭。开启后只会在 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 下写入 `EdgePush` 一项；关闭时仅删除本程序的同名项。该项指向当前 exe 路径，如果移动了文件夹，请先关闭再重新开启。若被 Windows 策略拦截，程序会提示失败。自启动注册不会请求管理员权限。
 
@@ -83,6 +85,8 @@ powershell -ExecutionPolicy Bypass -File source/test.ps1
 - 界面文本采用英文 / 土耳其语 / 简体中文三语表，中文字符串与原版 `Words.Get` 机制一致，默认语言为简体中文。
 - 中文界面使用 `Microsoft YaHei UI` 字体，英文与土耳其语仍使用 `Segoe UI`。
 - 由于浮动特效与画笔动画依赖原有绘制管线，本次汉化仅涉及文案、字体与语言选项，未改动阻力算法、特效绘制与多显示器几何判定。
+- 1.1.1 起原“音效”勾选框改为音量滑条（0 为静音），旧配置里的 `sound: false` 会自动换算为音量 0；调节音量时会立即试听。
+- 1.1.3 起设置页顶部的示意预览图会根据系统实际显示器排列自动切换：左右并排显示为左右结构，上下堆叠显示为上下结构，中间指示条方向也随之变化。
 - 上游英文文档保持可查：见下方 English 部分或原始仓库。
 
 ## English
@@ -91,6 +95,6 @@ Fork of [Fatihx64/EdgePush](https://github.com/Fatihx64/EdgePush) with an added 
 
 A small Windows utility that adds resistance and visual effects when the mouse crosses between displays on the same computer. Download `EdgePush-Windows-x64.zip` from Releases, extract it into a writable folder and run `EdgePush.exe`. It starts in the system tray; double-click the tray icon to open Settings. Hold **Ctrl** to bypass resistance when enabled. Closing Settings hides it to the tray; use **Exit** in the tray menu to stop the program.
 
-Settings: Resistance (40–2400 px), Pressure hold (80–1200 ms), Brightness (15–100%), Line width (1–10 px), Arrival duration (150–1200 ms), Frame rate (15/30/60/120 FPS), Full display edge, Ctrl bypass, Sound and Start with Windows. All five numeric settings support both a slider and typed input and stay synchronized.
+Settings: Resistance (40–2400 px), Pressure hold (80–1200 ms), Brightness (15–100%), Line width (1–10 px), Arrival duration (150–1200 ms), Volume (0–100%, 0 mutes), Frame rate (15/30/60/120 FPS), Full display edge, Ctrl bypass and Start with Windows. All six numeric settings support both a slider and typed input and stay synchronized.
 
 Requirements: Windows 10/11 x64 and .NET Framework 4.8. Build with `source/build.ps1`, validate with `source/test.ps1`. Licensed under MIT.
