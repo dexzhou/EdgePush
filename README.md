@@ -1,6 +1,6 @@
 # EdgePush 汉化版
 
-一个小巧的 Windows 工具：当鼠标在**同一台电脑**的多台显示器之间移动时，在共享边界处加入“阻力”和视觉特效。
+一个小巧的 Windows 工具：当鼠标在**同一台电脑**的多台显示器之间移动时，在共享边界处加入“阻力”和视觉特效。尤其适合上下2个屏幕，下面的显示器想拖动某个窗口到屏幕顶部进行自动最大化的时候，有了这个工具就不会再一下子拖到上面的显示器了。
 
 **[下载最新 Windows 版本](https://github.com/dexzhou/EdgePush/releases/latest)** · [English](#english) · [MIT 许可证](LICENSE)
 
