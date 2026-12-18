@@ -11,8 +11,8 @@ using System.Threading;
 
 [assembly:System.Reflection.AssemblyTitle("EdgePush")]
 [assembly:System.Reflection.AssemblyProduct("EdgePush")]
-[assembly:System.Reflection.AssemblyVersion("1.1.3.0")]
-[assembly:System.Reflection.AssemblyFileVersion("1.1.3.0")]
+[assembly:System.Reflection.AssemblyVersion("1.1.4.0")]
+[assembly:System.Reflection.AssemblyFileVersion("1.1.4.0")]
 
 namespace EdgePush {
 static class Native {
@@ -340,11 +340,11 @@ sealed class Panel : Form {
   Choice(T("Effect","Efekt","视觉效果"),258,new[]{T("Portal","Portal","传送门"),T("Wave","Dalga","波浪"),T("Crystal","Kristal","水晶"),T("Line","Çizgi","线条"),T("Off","Kapalı","关闭"),T("Electric","Elektrik","电流"),T("Sparks","Kıvılcım","火花"),T("Aurora","Aurora","极光"),T("Rainbow membrane","Gökkuşağı zar","彩虹膜"),T("Gradient glow","Yumuşak renk geçişi","渐变辉光"),T("Spark burst","Kıvılcım patlaması","火花迸发")},cfg.effect,delegate(int i){cfg.effect=i;UpdateColor();});
   colorBox=Choice(T("Color","Renk","颜色"),298,new[]{T("Cyan","Turkuaz","青色"),T("Purple","Mor","紫色"),T("Emerald","Zümrüt","翠绿"),T("Solar","Güneş","暖阳"),T("Ice","Buz","冰蓝")},cfg.theme,delegate(int i){cfg.theme=i;});UpdateColor();
   Check(T("Full display edge","Ekran kenarının tamamı","覆盖整条屏幕边缘"),24,340,cfg.full_edge,delegate(bool v){cfg.full_edge=v;});
-  Number(T("Resistance","Direnç","阻力"),382,40,2400,20,cfg.threshold,"px",delegate(int v){cfg.threshold=v;});
-  Number(T("Pressure hold","Basıncı tut","蓄力保持"),426,80,1200,40,cfg.release_ms,"ms",delegate(int v){cfg.release_ms=v;});
+  Number(T("Resistance","Direnç","阻滞强度（鼠标位移距离）"),382,40,2400,20,cfg.threshold,"px",delegate(int v){cfg.threshold=v;});
+  Number(T("Pressure hold","Basıncı tut","阻滞时长"),426,80,1200,40,cfg.release_ms,"ms",delegate(int v){cfg.release_ms=v;});
   Number(T("Brightness","Parlaklık","亮度"),470,15,100,5,cfg.opacity,"%",delegate(int v){cfg.opacity=v;});
   Number(T("Line width","Çizgi kalınlığı","线条宽度"),514,1,10,1,cfg.thickness,"px",delegate(int v){cfg.thickness=v;});
-  Number(T("Arrival duration","Varış süresi","突破动画时长"),558,150,1200,50,cfg.duration,"ms",delegate(int v){cfg.duration=v;});
+  Number(T("Arrival duration","Varış süresi","动画效果显示时长"),558,150,1200,50,cfg.duration,"ms",delegate(int v){cfg.duration=v;});
   Check(T("Ctrl bypass","Ctrl ile geçiş","Ctrl 键免阻"),24,613,cfg.ctrl_bypass,delegate(bool v){cfg.ctrl_bypass=v;});var fps=Combo(new[]{"15 FPS","30 FPS","60 FPS","120 FPS"},Array.IndexOf(new[]{15,30,60,120},cfg.fps),420,609,156);fps.SelectedIndexChanged+=delegate{cfg.fps=new[]{15,30,60,120}[fps.SelectedIndex];Save();};
   Number(T("Volume (0 = mute)","Ses düzeyi (0 = sessiz)","音量（0 为静音）"),648,0,100,5,cfg.volume,"%",delegate(int v){cfg.volume=v;Sfx.Play(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"click.wav"),v);});
   Check(T("Start with Windows","Windows ile başlat","开机自启"),24,689,Startup.Enabled,delegate(bool value){try{Startup.Set(value);}catch(Exception ex){MessageBox.Show(ex.Message,T("Startup setting failed","Başlangıç ayarı değiştirilemedi","开机自启动设置失败"));BeginInvoke((Action)delegate{Control[] old=new Control[Controls.Count];Controls.CopyTo(old,0);foreach(Control item in old)item.Dispose();Build();});}});
